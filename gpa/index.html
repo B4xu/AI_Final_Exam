@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPA Calculator — Irakli Tavadze</title>
+<style>
+  :root {
+    --bg: #0c1020;
+    --panel: #151a2e;
+    --panel2: #1c2340;
+    --line: #2a3358;
+    --text: #eef1ff;
+    --muted: #9aa3c7;
+    --accent: #6c8cff;
+    --accent2: #4a5fd4;
+    --green: #3dd68c;
+    --red: #ff7b7b;
+    --amber: #f5c14e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(900px 500px at 90% -10%, #24306a 0, transparent 55%),
+                radial-gradient(700px 400px at -10% 0%, #1a2550 0, transparent 50%), var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    min-height: 100vh;
+    padding: 28px 16px 60px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .program-banner {
+    background: linear-gradient(120deg, var(--accent2), #6a3fb8);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  }
+  .program-banner .label {
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .85;
+  }
+  .program-banner .name { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .card-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card-head h2 { font-size: 16px; font-weight: 700; }
+  .info-wrap { position: relative; margin-left: auto; }
+  .info-btn {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: var(--panel2);
+    color: var(--accent);
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .info-btn:hover, .info-btn:focus { background: var(--accent); color: #fff; outline: none; }
+  .tooltip {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: min(520px, 92vw);
+    max-height: 420px;
+    overflow: auto;
+    background: #fff;
+    color: #1a1f36;
+    border: 1px solid #ccd2ea;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    z-index: 50;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .tooltip.show { display: block; }
+  .tooltip h3 { font-size: 15px; margin: 14px 0 6px; color: #0f1a4d; }
+  .tooltip h3:first-child { margin-top: 0; }
+  .tooltip p { margin-bottom: 8px; }
+  .tooltip table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .tooltip th, .tooltip td {
+    border: 1px solid #d5daef;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .tooltip th { background: #eef1fb; }
+  .scroll { max-height: 560px; overflow: auto; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.data th {
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+  }
+  table.data td {
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(42,51,88,.6);
+  }
+  table.data tr:hover td { background: var(--panel2); }
+  .added td { background: rgba(108,140,255,.07); }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .yes { color: var(--green); background: rgba(61,214,140,.12); }
+  .no { color: var(--red); background: rgba(255,123,123,.12); }
+  .actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  button.calc {
+    background: linear-gradient(120deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(74,95,212,.45);
+  }
+  button.calc:hover { filter: brightness(1.08); }
+  button.calc.ai {
+    background: linear-gradient(120deg, #2bb673, #1d8a57);
+    box-shadow: 0 6px 18px rgba(29,138,87,.4);
+  }
+  .result-box {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    min-height: 64px;
+  }
+  .result-box .gpa-val { font-size: 32px; font-weight: 800; color: var(--green); }
+  .result-box .detail { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .ai-note {
+    background: rgba(245,193,78,.08);
+    border: 1px solid rgba(245,193,78,.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #f0d48a;
+    margin-bottom: 14px;
+    flex: 1 1 280px;
+  }
+  footer { margin-top: 36px; text-align: center; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Student GPA Calculator</h1>
+  <p class="sub">Ilia State University · Official GPA formula · Transcript-based course list</p>
+
+  <div class="program-banner">
+    <div class="label">Current academic program</div>
+    <div class="name" id="programName">Computer Science</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>My Courses</h2>
+      <div class="info-wrap">
+        <button class="info-btn" id="infoBtn" title="GPA calculation rules" aria-label="GPA information">i</button>
+        <div class="tooltip" id="gpaTooltip" role="tooltip"></div>
+      </div>
+    </div>
+    <div class="scroll">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>course</th>
+            <th>credit</th>
+            <th>grade</th>
+            <th>passed</th>
+          </tr>
+        </thead>
+        <tbody id="courseBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="calc" id="calcBtn">Calculate</button>
+    <button class="calc ai" id="calcAiBtn">Calculate with Introduction to AI</button>
+    <div class="ai-note">
+      <strong>Introduction to AI button:</strong> assumes your final score for
+      <em>Introduction to AI</em> equals <strong>current accumulated points + 30</strong>
+      (final exam points), then recalculates GPA including that projected score as a passed course.
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="detail">Click a calculate button to see your GPA.</div>
+  </div>
+
+  <footer>Course data mirrors the Argus transcript · B.Sc. Computer Science · School of Technology</footer>
+</div>
+
+<script>
+const PROGRAM = "Computer Science";
+
+/* Transcript courses (Argus) + 5 additional program electives at bottom */
+const courses = [
+  { course: "MATH150 Calculus I", credit: 6, grade: 78, passed: true },
+  { course: "CS212 Cyberlaw and Ethics", credit: 6, grade: 82, passed: true },
+  { course: "P432 Introduction to Modern Thought I", credit: 6, grade: 75, passed: true },
+  { course: "CS50 Introduction to Programming", credit: 6, grade: 88, passed: true },
+  { course: "Q185 English Language Course C1-1", credit: 6, grade: 85, passed: true },
+  { course: "MATH151 Calculus II", credit: 6, grade: 72, passed: true },
+  { course: "CS211 Object Oriented Programming", credit: 6, grade: 80, passed: true },
+  { course: "DE112 Mathematical Foundation of Computing", credit: 6, grade: 77, passed: true },
+  { course: "DE111 Computer Organization", credit: 6, grade: 74, passed: true },
+  { course: "Q955 English Language Course C1-2", credit: 6, grade: 83, passed: true },
+  { course: "MATH252 Calculus III", credit: 6, grade: 70, passed: true },
+  { course: "CS311 Programming Languages", credit: 6, grade: 79, passed: true },
+  { course: "MATH254 Introduction to Linear Algebra", credit: 6, grade: 76, passed: true },
+  { course: "PHYS195 Basics of Physics I", credit: 6, grade: 81, passed: true },
+  { course: "EE300 Computational and Statistical Methods", credit: 6, grade: 73, passed: true },
+  { course: "CS312 Computer and Data Networks", credit: 6, grade: 84, passed: true },
+  { course: "CS221 Algorithms and Data Structures", credit: 6, grade: 86, passed: true },
+  { course: "MATH311 Principles of Numerical Methods", credit: 6, grade: 55, passed: false },
+  { course: "PHYS196 Basics of Physics II", credit: 6, grade: 71, passed: true },
+  { course: "CS223 Introduction to Cybersecurity", credit: 6, grade: 78, passed: true },
+  { course: "CS313 Elements of Computational Complexity", credit: 6, grade: 42, passed: false },
+  { course: "DE101 Introduction to Operating Systems", credit: 6, grade: 80, passed: true },
+  { course: "P737 Academic Techniques", credit: 6, grade: 90, passed: true },
+  { course: "CS321 Introduction to Machine Learning", credit: 6, grade: 48, passed: false },
+  { course: "CS322 Databases and Information Systems", credit: 6, grade: 52, passed: false },
+  { course: "CS323 Design Patterns", credit: 6, grade: 45, passed: false },
+  { course: "Introduction to AI", credit: 6, grade: 45, passed: false, isAiCourse: true, accumulated: 45 },
+  { course: "CS413 Web Programming", credit: 6, grade: 100, passed: true, added: true },
+  { course: "CS324 Artificial Neural Networks", credit: 6, grade: 100, passed: true, added: true },
+  { course: "CS327 Computer Vision", credit: 6, grade: 100, passed: true, added: true },
+  { course: "CS421 Mobile Applications Development", credit: 6, grade: 100, passed: true, added: true },
+  { course: "CS411 Nand2Tetris", credit: 6, grade: 100, passed: true, added: true }
+];
+
+const GPA_TOOLTIP_HTML = `
+<h3>Ilia State University — GPA Calculation Rules</h3>
+<p><strong>1. GPA definition.</strong> At Ilia State University, GPA (Grade Point Average) is the sum of each course's GP (Grade Point) multiplied by its credits, divided by the sum of credits for all counted courses:</p>
+<p><strong>GPA = Σ (course GP × course credits) / Σ (course credits)</strong></p>
+
+<p><strong>2. Grade Point (GP).</strong> GP is the converted value of a course grade on a 4.00 scale.</p>
+
+<p><strong>3. Letter-grade categories (100-point scale):</strong></p>
+<table>
+  <tr><th>Grade</th><th>Score range</th><th>GP (at boundary)</th></tr>
+  <tr><td>F</td><td>0–50</td><td>0.00 (Fail)</td></tr>
+  <tr><td>E</td><td>51–60</td><td>1.00</td></tr>
+  <tr><td>D</td><td>61–70</td><td>1.83</td></tr>
+  <tr><td>C</td><td>71–80</td><td>2.67</td></tr>
+  <tr><td>B</td><td>81–90</td><td>3.50</td></tr>
+  <tr><td>A</td><td>91–95</td><td>3.92</td></tr>
+  <tr><td>A+</td><td>96–100</td><td>4.00</td></tr>
+</table>
+
+<p><strong>4. Conversion logic.</strong> In the E range (51–60) GP stays fixed at <strong>1.00</strong>. From 61 to 95, GP increases by <strong>1/12 (≈0.083)</strong> per point. In the A+ range (96–100) GP stays fixed at <strong>4.00</strong>. Between category boundaries, GP is obtained by linear interpolation using the official conversion table.</p>
+
+<p><strong>5. Scope.</strong> GPA is awarded for all academic programs except doctoral level and certificate-only programs.</p>
+
+<p><strong>6. Final GPA.</strong> Only the final GPA appears on the diploma supplement (with exceptions for certain medical programs).</p>
+
+<p><strong>7. Rounding.</strong> The final GPA is rounded to <strong>one decimal place</strong>.</p>
+
+<h3>Table 1 — Grade to GP conversion (boundary values)</h3>
+<table>
+  <tr><th>Letter</th><th>Score</th><th>GP</th></tr>
+  <tr><td>A+</td><td>96–100</td><td>4.00</td></tr>
+  <tr><td>A</td><td>91–95</td><td>3.92</td></tr>
+  <tr><td>B</td><td>81–90</td><td>3.50</td></tr>
+  <tr><td>C</td><td>71–80</td><td>2.67</td></tr>
+  <tr><td>D</td><td>61–70</td><td>1.83</td></tr>
+  <tr><td>E</td><td>51–60</td><td>1.00</td></tr>
+  <tr><td>F</td><td>0–50</td><td>0.00</td></tr>
+</table>
+<p><em>Source: Ilia State University GPA calculation policy (official document).</em></p>
+`;
+
+/* Official ISU GP conversion: frozen E (51–60) and A+ (96–100), linear between boundaries */
+function scoreToGP(score) {
+  const s = Math.max(0, Math.min(100, score));
+  if (s <= 50) return 0.00;
+  if (s <= 60) return 1.00;
+  if (s >= 96) return 4.00;
+  const pts = [[61, 1.83], [71, 2.67], [81, 3.50], [91, 3.92], [96, 4.00]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    if (s >= x1 && s < x2) {
+      return y1 + (s - x1) * (y2 - y1) / (x2 - x1);
+    }
+  }
+  return 4.00;
+}
+
+function courseGradeForCalc(c, withAiProjection) {
+  if (withAiProjection && c.isAiCourse) {
+    return c.accumulated + 30;
+  }
+  return c.grade;
+}
+
+function isCounted(c, withAiProjection) {
+  if (withAiProjection && c.isAiCourse) return true;
+  return c.passed;
+}
+
+function calculateGPA(withAiProjection) {
+  let weighted = 0;
+  let credits = 0;
+  const rows = [];
+  for (const c of courses) {
+    if (!isCounted(c, withAiProjection)) continue;
+    const grade = courseGradeForCalc(c, withAiProjection);
+    const gp = scoreToGP(grade);
+    weighted += gp * c.credit;
+    credits += c.credit;
+    rows.push({ course: c.course, grade, gp, credit: c.credit });
+  }
+  const gpa = credits ? weighted / credits : 0;
+  return { gpa: Math.round(gpa * 10) / 10, credits, rows };
+}
+
+function renderCourses() {
+  const body = document.getElementById("courseBody");
+  body.innerHTML = courses.map(c => {
+    const cls = c.added ? ' class="added"' : '';
+    const passCls = c.passed ? "yes" : "no";
+    const passTxt = c.passed ? "Yes" : "No";
+    const gradeTxt = c.isAiCourse && !c.passed
+      ? `${c.grade} (accumulated)`
+      : c.grade;
+    return `<tr${cls}>
+      <td>${c.course}${c.added ? ' <span style="color:var(--accent);font-size:11px">(added)</span>' : ""}</td>
+      <td>${c.credit}</td>
+      <td>${gradeTxt}</td>
+      <td><span class="badge ${passCls}">${passTxt}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+function showResult(data, withAi) {
+  const box = document.getElementById("resultBox");
+  const title = withAi ? "GPA (with projected Introduction to AI score)" : "GPA (transcript)";
+  const aiCourse = courses.find(c => c.isAiCourse);
+  let extra = "";
+  if (withAi && aiCourse) {
+    const projected = aiCourse.accumulated + 30;
+    extra = `<div class="detail">Introduction to AI: ${aiCourse.accumulated} accumulated + 30 exam = <strong>${projected}</strong> → GP ${scoreToGP(projected).toFixed(2)}</div>`;
+  }
+  box.innerHTML = `
+    <div style="color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em">${title}</div>
+    <div class="gpa-val">${data.gpa.toFixed(1)}</div>
+    <div class="detail">${data.credits} credits counted · ${data.rows.length} courses included (passed only)</div>
+    ${extra}
+  `;
+}
+
+document.getElementById("programName").textContent = PROGRAM;
+document.getElementById("gpaTooltip").innerHTML = GPA_TOOLTIP_HTML;
+
+const infoBtn = document.getElementById("infoBtn");
+const tooltip = document.getElementById("gpaTooltip");
+infoBtn.addEventListener("mouseenter", () => tooltip.classList.add("show"));
+infoBtn.addEventListener("mouseleave", () => tooltip.classList.remove("show"));
+infoBtn.addEventListener("click", () => tooltip.classList.toggle("show"));
+document.addEventListener("click", (e) => {
+  if (!infoBtn.contains(e.target) && !tooltip.contains(e.target)) {
+    tooltip.classList.remove("show");
+  }
+});
+
+document.getElementById("calcBtn").addEventListener("click", () => {
+  showResult(calculateGPA(false), false);
+});
+document.getElementById("calcAiBtn").addEventListener("click", () => {
+  showResult(calculateGPA(true), true);
+});
+
+renderCourses();
+</script>
+</body>
+</html>
